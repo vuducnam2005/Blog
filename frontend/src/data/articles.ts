@@ -1,4 +1,8 @@
+/** Colour and drawing of the card, see ui/article-art.ts. */
+export type ArticleLook = 'layers' | 'bits' | 'voice' | 'forecast' | 'index';
+
 export interface Article {
+  look: ArticleLook;
   /** Shown in the list. */
   title: string;
   summary: string;
@@ -23,6 +27,7 @@ export const articles: Article[] = [
       'Xây dựng hệ thống REST API chuẩn Clean Architecture, tích hợp Entity Framework Core và tối ưu hiệu năng xử lý hàng nghìn request/giây.',
     topic: 'C# .NET 9',
     minutes: 14,
+    look: 'layers',
     fullTitle: 'Kiến trúc Backend với C# .NET 9 & RESTful API',
     tag: 'C# / .NET 9 • Clean Architecture',
     body: `
@@ -47,6 +52,7 @@ export const articles: Article[] = [
       'Nguyên lý mã hóa bất đối xứng, kỹ thuật ký số trên văn bản file và kiểm tra tính toàn vẹn dữ liệu chống can thiệp trái phép.',
     topic: 'An toàn thông tin',
     minutes: 18,
+    look: 'bits',
     fullTitle: 'Ứng dụng Mật mã học RSA-2048 & SHA-256 trong Xác thực Số',
     tag: 'Cybersecurity • Cryptography',
     body: `
@@ -70,6 +76,7 @@ export const articles: Article[] = [
       'Thiết lập đường truyền âm thanh trực tiếp với chuẩn mã hóa DES-CBC, kết hợp giao thức trao đổi khóa RSA bảo mật tuyệt đối.',
     topic: 'Real-time & Crypto',
     minutes: 21,
+    look: 'voice',
     fullTitle: 'Xây dựng Voice Chat Real-time mã hóa E2EE chống nghe lén MitM',
     tag: 'Real-time • E2EE Encryption',
     body: `
@@ -92,6 +99,7 @@ export const articles: Article[] = [
       'Phân loại giao dịch tài chính tự động, xây dựng mô hình dự báo chi tiêu thông minh trên nền tảng di động và CSDL SQLite.',
     topic: 'AI & Mobile',
     minutes: 17,
+    look: 'forecast',
     fullTitle: 'Tích hợp Trí tuệ Nhân tạo (AI) vào Ứng dụng Tài chính với Flutter',
     tag: 'AI Integration • Mobile Dev',
     body: `
@@ -108,6 +116,7 @@ export const articles: Article[] = [
       'Kinh nghiệm thiết kế chỉ mục (Indexing), tối ưu Execution Plan và áp dụng Redis Caching giúp giảm tải 80% áp lực cho database.',
     topic: 'Cơ sở dữ liệu',
     minutes: 22,
+    look: 'index',
     fullTitle: 'Tối ưu hóa Truy vấn Cơ sở Dữ liệu SQL Server & Caching',
     tag: 'Database • SQL Server & Redis',
     body: `

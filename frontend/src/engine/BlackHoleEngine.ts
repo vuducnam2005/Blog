@@ -9,6 +9,7 @@ import {
 } from './fields';
 import { Governor } from './governor';
 import { shader } from './material';
+import { PlanetFall } from './planet';
 import { fullscreenTriangle, FullscreenPass, Post } from './post';
 import { pickProfile, type Profile } from './quality';
 import blackholeFrag from './shaders/blackhole.frag?raw';
@@ -38,6 +39,7 @@ export class BlackHoleEngine {
   private readonly path = new CameraPath(this.camera);
   private readonly post: Post;
   private readonly touch: TouchField;
+  private readonly planet: PlanetFall;
   private readonly governor: Governor;
   private readonly noise: WebGLRenderTarget;
   private readonly sky: WebGLRenderTarget;
@@ -67,6 +69,11 @@ export class BlackHoleEngine {
   private readonly camWas = new Vector3();
   private chapter = 0;
   private lastShock = -10;
+  /** World position the last ripple started from; unset means the hole. */
+  private shockFrom: Vector3 | undefined;
+  private nextPlanet = 0;
+  private doomed = false;
+  private flash = 0;
   private clock = 0;
   private drift = new Vector2();
   private driftTo = new Vector2();
@@ -130,6 +137,7 @@ export class BlackHoleEngine {
     hole.renderOrder = 0;
 
     this.touch = new TouchField(uniforms);
+    this.planet = new PlanetFall(Math.round(p.infall * 0.17), Math.round(p.infall * 0.08), Math.round(p.debris * 0.2), uniforms);
     this.scene.add(
       hole,
       createDebris(p.debris, uniforms),
@@ -139,6 +147,7 @@ export class BlackHoleEngine {
       createInfall(p.infall, uniforms),
       createDust(p.dust, uniforms),
       this.touch.object,
+      this.planet.object,
     );
     if (!p.bloom) this.scene.add(createCorona(uniforms));
 
@@ -156,6 +165,7 @@ export class BlackHoleEngine {
     await this.renderer.compileAsync(this.scene, this.camera);
     this.ready = true;
     this.born = this.clock;
+    this.nextPlanet = this.clock + 4;
     this.render(0);
     this.wake();
   }
@@ -186,12 +196,19 @@ export class BlackHoleEngine {
   }
 
   /** A ripple of space-time from the hole outwards. */
-  shockwave(strength = 1): void {
+  shockwave(strength = 1, from?: Vector3): void {
     if (this.o.reducedMotion || !this.running) return;
+    this.shockFrom = from;
     this.lastShock = this.clock;
     this.post.shock.set(0, strength);
     this.feed.value += 1.6 * strength;
     this.onShock?.(strength);
+  }
+
+  /** Rings space-time and, unless one is already falling, throws in a planet from that point. */
+  hurl(clientX: number, clientY: number): void {
+    this.shockwave(1);
+    if (this.running && this.planet.idle) this.callPlanet((clientX / this.cssW) * 2 - 1, 1 - (clientY / this.cssH) * 2);
   }
 
   /** Pointer position in -1..1, for a slight parallax. */
@@ -252,6 +269,7 @@ export class BlackHoleEngine {
     while (this.arrivals.length && this.arrivals[0]!.at < this.time.value) {
       this.feed.value = Math.min(this.feed.value + this.arrivals.shift()!.amount, 2.5);
     }
+    if (!still) this.stepPlanet(dt, haste);
     const age = (this.clock - this.lastShock) / SHOCK_SECONDS;
     this.post.shock.x = Math.min(age, 1);
     if (age >= 1) this.post.shock.y = 0;
@@ -259,11 +277,64 @@ export class BlackHoleEngine {
     this.stream.value = this.path.stream;
     this.syncCamera();
     this.post.composite.uniforms.uRush!.value = this.rush;
-    this.post.composite.uniforms.uExposure!.value = this.path.exposure * 0.92;
+    this.post.composite.uniforms.uExposure!.value = this.path.exposure * 0.92 * (1 + 0.45 * this.flash);
     this.renderer.setRenderTarget(this.post.scene);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
     this.post.render(this.renderer);
+  }
+
+  private stepPlanet(dt: number, haste: number): void {
+    if (this.planet.idle && this.clock > this.nextPlanet) this.callPlanet();
+    this.flash *= Math.exp(-5 * dt);
+    // later chapters are exposed darker, and the planet should not be
+    this.planet.power.value = Math.min(1 / this.path.exposure, 1.7);
+    const burst = this.planet.advance(dt * (0.62 + 0.38 * this.path.time) * haste);
+    if (!this.doomed && this.planet.progress > 0.62) {
+      this.doomed = true;
+      this.onSuck?.(2.8, 0);
+    }
+    if (!burst) return;
+    this.flash = 1;
+    this.nextPlanet = this.clock + 15 + Math.random() * 8;
+    this.shockwave(1, this.planet.position(new Vector3()));
+  }
+
+  /** Launches a planet from a point on screen (NDC), or from just outside the frame. */
+  private callPlanet(x?: number, y?: number): void {
+    const dist = this.camera.position.length();
+    const view = this.camera.position.clone().divideScalar(dist);
+    const axisX = this.right.value.clone();
+    axisX.addScaledVector(view, -axisX.dot(view)).normalize();
+    // Lean the orbit back so it reads as depth; close to the hole there is no room to.
+    const tilt = 0.6 * MathUtils.smoothstep(dist, 7, 20);
+    const axisY = view.clone().cross(axisX).multiplyScalar(Math.cos(tilt)).addScaledVector(view, -Math.sin(tilt));
+
+    const halfW = dist * this.proj.value.x;
+    const halfH = (dist * this.proj.value.y) / Math.cos(tilt);
+    const holeX = this.post.center.x * 2 - 1;
+    const holeY = this.post.center.y * 2 - 1;
+    const size = MathUtils.clamp(dist * 0.05, 0.3, 1.45);
+    const burstRadius = 3 + size * 0.6;
+    let angle: number;
+    let radius: number;
+    if (x === undefined || y === undefined) {
+      angle = MathUtils.degToRad(112 + Math.random() * 24 - 12);
+      radius = Math.min(((1 + holeX) * halfW) / -Math.cos(angle), ((1 - holeY) * halfH) / Math.sin(angle)) + size * 1.7;
+    } else {
+      const dx = (x - holeX) * halfW;
+      const dy = (y - holeY) * halfH;
+      angle = Math.atan2(dy, dx);
+      radius = Math.hypot(dx, dy);
+    }
+    radius = Math.max(radius, burstRadius + 2);
+    const room = Math.min((1 - Math.abs(holeX)) * halfW, (1 - Math.abs(holeY)) * halfH) - size;
+    this.doomed = false;
+    this.planet.launch({
+      axisX, axisY, angle, size, burstRadius, radius,
+      settle: MathUtils.clamp(room, burstRadius + 0.7, radius),
+      seconds: x === undefined ? 8.5 : 6,
+    });
   }
 
   /** Scroll speed through a slightly underdamped spring: it lunges, then settles. */
@@ -301,6 +372,11 @@ export class BlackHoleEngine {
     const reach = cam.position.length();
     this.viewR.value = Math.min(Math.hypot(1 / e[0]!, 1 / e[5]!) * reach, 40);
     this.post.center.set((1 - e[8]!) / 2, (1 - e[9]!) / 2);
+    this.post.shockAt.copy(this.post.center);
+    if (this.shockFrom) {
+      const at = this.shockFrom.clone().project(cam);
+      this.post.shockAt.set((at.x + 1) / 2, (at.y + 1) / 2);
+    }
   }
 
   private bake(): void {

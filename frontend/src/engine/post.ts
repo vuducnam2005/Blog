@@ -46,6 +46,7 @@ export class Post {
   readonly scene = target(true);
   readonly center = new Vector2(0.5, 0.5);
   readonly shock = new Vector2(0, 0);
+  readonly shockAt = new Vector2(0.5, 0.5);
   readonly composite: RawShaderMaterial;
 
   private readonly d4 = target();
@@ -74,6 +75,7 @@ export class Post {
         uCenter: { value: this.center },
         uAspect: { value: 1 },
         uShock: { value: this.shock },
+        uShockAt: { value: this.shockAt },
         uExposure: { value: 1 },
         uRush: { value: 0 },
       },

@@ -2,7 +2,7 @@ import type { BlackHoleEngine } from '../engine';
 
 const INTERACTIVE = 'a, button, input, dialog, .glass, .dock, .topbar';
 
-/** Fingers and pointers feed photons to the hole; a double tap rings space-time. */
+/** Fingers and pointers feed photons to the hole; a double tap throws in a planet. */
 export function initGestures(engine: BlackHoleEngine): void {
   const inSpace = (t: EventTarget | null) => !(t instanceof Element && t.closest(INTERACTIVE));
   let x = 0, y = 0, at = 0;
@@ -34,7 +34,7 @@ export function initGestures(engine: BlackHoleEngine): void {
     if (moved || !inSpace(e.target)) return;
     const t = e.changedTouches[0]!;
     if (e.timeStamp - tapT < 330 && Math.hypot(t.clientX - tapX, t.clientY - tapY) < 40) {
-      engine.shockwave(1);
+      engine.hurl(t.clientX, t.clientY);
       tapT = 0;
     } else {
       tapT = e.timeStamp;
@@ -52,5 +52,5 @@ export function initGestures(engine: BlackHoleEngine): void {
   addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && inSpace(e.target)) engine.suck(e.clientX, e.clientY, 34);
   }, { passive: true });
-  addEventListener('dblclick', (e) => inSpace(e.target) && engine.shockwave(1));
+  addEventListener('dblclick', (e) => inSpace(e.target) && engine.hurl(e.clientX, e.clientY));
 }

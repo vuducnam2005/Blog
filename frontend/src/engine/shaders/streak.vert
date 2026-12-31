@@ -16,6 +16,9 @@ uniform float uTime;
 uniform float uGain;
 uniform float uStream;
 uniform vec3 uCamVel;
+#if MODE == TAIL || MODE == BLAST
+uniform float uPower;
+#endif
 
 out vec3 vColor;
 out vec3 vCap;             // along, length, across (px / width)
@@ -49,6 +52,21 @@ const float BOX = 15.0;
 vec3 pathAt(float tau) {
   vec3 slow = vec3(sin(uTime * 0.05 + aSeed.w * TAU), uTime * 0.02, cos(uTime * 0.04 + aSeed.x * TAU)) * 0.6;
   return uCam + mod(aSeed.xyz * BOX + slow - uCam, BOX) - BOX * 0.5;
+}
+#elif MODE == TAIL
+// Tidal arms: the near side races ahead and falls in, the far side trails and lags.
+vec3 pathAt(float age) {
+  float inner = step(aSeed.z, 0.62);
+  vec3 c = planetAt(uFall);
+  vec3 d = (aSeed.xyw - 0.5) * uSize;
+  float w = 0.35 + 0.9 * aSeed.y;
+  vec3 p = orbitTurn(c + d * (0.9 + 1.5 * age), (inner > 0.5 ? 1.55 : -1.25) * age * w);
+  return p * (inner > 0.5 ? 1.0 - 0.52 * age * w : 1.0 + 0.40 * age * w);
+}
+#elif MODE == BLAST
+vec3 pathAt(float t) {
+  float k;
+  return blastAt(aSeed, t, 1.0, 11.0, k);
 }
 #else
 vec3 pathAt(float tau) {
@@ -94,6 +112,24 @@ void main() {
   size = mix(0.005, 0.017, aSeed.w * aSeed.w);
   color = mix(vec3(0.60, 0.80, 1.0), vec3(1.0, 0.70, 0.40), step(0.55, aSeed.y));
   alpha = smoothstep(0.5, 2.0, away) * (1.0 - smoothstep(4.0, 7.4, away)) * smoothstep(1.4, 3.0, r) * 0.55;
+#elif MODE == TAIL
+  tau = fract(uTime * mix(0.35, 0.75, aSeed.x) + aSeed.w * 7.0);
+  dt = 0.05 + 0.05 * tau;
+  float shed = smoothstep(0.30, 0.95, uFall) * (1.0 - smoothstep(0.0, 0.5, uSince));
+  r = length(pathAt(tau));
+  size = mix(0.016, 0.05, aSeed.y) * (0.5 + 0.5 * uSize);
+  color = mix(mix(uTint, blackbody(4.6), smoothstep(0.35, 0.8, uFall)), blackbody(2.3), tau * 0.8);
+  alpha = smoothstep(0.0, 0.08, tau) * (1.0 - tau) * smoothstep(1.3, 2.4, r) * shed * 2.3 * uPower;
+#elif MODE == BLAST
+  tau = uSince;
+  float gone;
+  r = length(blastAt(aSeed, tau, 1.0, 11.0, gone));
+  if (tau <= 0.0 || gone >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vColor = vec3(0.0); vCap = vec3(0.0); return; }
+  dt = min(0.055 + 0.05 * gone, tau);
+  size = mix(0.022, 0.085, aSeed.y * aSeed.y) * (0.5 + 0.5 * uSize);
+  color = blackbody(mix(9.5, 2.2, clamp(tau * 0.55 + aSeed.z * 0.25, 0.0, 1.0)));
+  color = mix(color, uTint, step(0.76, fract(aSeed.y * 13.0)) * 0.8);
+  alpha = (1.9 + 5.0 * exp(-tau * 2.0)) * (1.0 - smoothstep(0.72, 1.0, gone)) * smoothstep(1.3, 2.4, r) * uPower;
 #else
   float age = uTime - aBirth.x;
   tau = age / aBirth.y;

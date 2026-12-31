@@ -7,6 +7,7 @@ uniform sampler2D uBloom;
 uniform sampler2D uFlare;
 #endif
 uniform vec2 uCenter;      // hole on screen, 0..1
+uniform vec2 uShockAt;     // where the ripple starts, 0..1
 uniform float uAspect;
 uniform vec2 uShock;       // age 0..1, strength
 uniform float uExposure;
@@ -20,7 +21,7 @@ void main() {
   vec2 uv = vNdc * 0.5 + 0.5;
   float lift = 0.0;
   if (uShock.y > 0.001) {
-    vec2 d = (uv - uCenter) * vec2(uAspect, 1.0);
+    vec2 d = (uv - uShockAt) * vec2(uAspect, 1.0);
     float r = length(d);
     float front = uShock.x * 1.5;
     float ring = exp(-pow((r - front) / 0.075, 2.0)) - 0.6 * exp(-pow((r - front + 0.12) / 0.06, 2.0));

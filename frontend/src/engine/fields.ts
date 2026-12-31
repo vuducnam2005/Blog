@@ -33,7 +33,7 @@ function rnd(): number {
 
 const randoms = (n: number) => Float32Array.from({ length: n }, rnd);
 
-function mesh(geometry: BufferGeometry, material: RawShaderMaterial, order: number): Mesh {
+export function mesh(geometry: BufferGeometry, material: RawShaderMaterial, order: number): Mesh {
   const m = new Mesh(geometry, material);
   m.frustumCulled = false; // positions exist only on the GPU
   m.matrixAutoUpdate = false;
@@ -42,7 +42,7 @@ function mesh(geometry: BufferGeometry, material: RawShaderMaterial, order: numb
 }
 
 /** Quad with x in 0..1 (tail to head) and y in -1..1. */
-function quad(): InstancedBufferGeometry {
+export function quad(): InstancedBufferGeometry {
   const g = new InstancedBufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0]), 3));
   g.setIndex([0, 1, 2, 2, 1, 3]);
@@ -59,26 +59,27 @@ function strip(segments: number): InstancedBufferGeometry {
   return g;
 }
 
-const MODES = { INFALL: 0, STREAM: 1, TOUCH: 2, DUST: 3 } as const;
+/** Gives every instance four random numbers. */
+export function seeded(g: InstancedBufferGeometry, count: number): InstancedBufferGeometry {
+  g.setAttribute('aSeed', new InstancedBufferAttribute(randoms(count * 4), 4));
+  g.instanceCount = count;
+  return g;
+}
 
-function streakMaterial(mode: keyof typeof MODES, uniforms: Uniforms): RawShaderMaterial {
-  return shader(streakVert, streakFrag, { uniforms, glow: true, defines: { ...MODES, MODE: MODES[mode] } });
+const MODES = { INFALL: 0, STREAM: 1, TOUCH: 2, DUST: 3, TAIL: 4, BLAST: 5 } as const;
+
+export function streakMaterial(mode: keyof typeof MODES, uniforms: Uniforms, lib = ''): RawShaderMaterial {
+  return shader(lib + streakVert, streakFrag, { uniforms, glow: true, defines: { ...MODES, MODE: MODES[mode] } });
 }
 
 /** 1. Dust and sparks spiralling in from all of space, spaghettified near the hole. */
 export function createInfall(count: number, uniforms: Uniforms): Object3D {
-  const g = quad();
-  g.setAttribute('aSeed', new InstancedBufferAttribute(randoms(count * 4), 4));
-  g.instanceCount = count;
-  return mesh(g, streakMaterial('INFALL', uniforms), 6);
+  return mesh(seeded(quad(), count), streakMaterial('INFALL', uniforms), 6);
 }
 
 /** Motes in a box that wraps around the camera: flying through them is what reads as depth. */
 export function createDust(count: number, uniforms: Uniforms): Object3D {
-  const g = quad();
-  g.setAttribute('aSeed', new InstancedBufferAttribute(randoms(count * 4), 4));
-  g.instanceCount = count;
-  return mesh(g, streakMaterial('DUST', uniforms), 6);
+  return mesh(seeded(quad(), count), streakMaterial('DUST', uniforms), 6);
 }
 
 /** 2. The companion star, its corona, the silk of gas torn off it, and the hot grains inside. */
@@ -105,15 +106,12 @@ export function createTidalStar(count: number, uniforms: Uniforms): Object3D {
   ribbon.side = 2;
   group.add(mesh(silk, ribbon, 4));
 
-  const g = quad();
-  g.setAttribute('aSeed', new InstancedBufferAttribute(randoms(count * 4), 4));
-  g.instanceCount = count;
-  group.add(mesh(g, streakMaterial('STREAM', uniforms), 6));
+  group.add(mesh(seeded(quad(), count), streakMaterial('STREAM', uniforms), 6));
   return group;
 }
 
-/** 3. Tumbling rock that cracks open, glows and is stretched apart before the ISCO. */
-export function createDebris(count: number, uniforms: Uniforms): Object3D {
+/** A lumpy boulder, ready to be instanced. */
+export function rockGeometry(): InstancedBufferGeometry {
   const rock = new IcosahedronGeometry(1, 1);
   const p = rock.getAttribute('position');
   const v = new Vector3();
@@ -128,6 +126,12 @@ export function createDebris(count: number, uniforms: Uniforms): Object3D {
 
   const g = new InstancedBufferGeometry();
   g.setAttribute('position', p);
+  return g;
+}
+
+/** 3. Tumbling rock that cracks open, glows and is stretched apart before the ISCO. */
+export function createDebris(count: number, uniforms: Uniforms): Object3D {
+  const g = rockGeometry();
   const spin = new Float32Array(count * 4);
   const shape = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
@@ -135,11 +139,9 @@ export function createDebris(count: number, uniforms: Uniforms): Object3D {
     const size = 0.045 + 0.24 * rnd() ** 3.2;
     shape.set([size * (0.8 + rnd() * 0.7), size * (0.6 + rnd() * 0.4), size * (0.7 + rnd() * 0.5)], i * 3);
   }
-  g.setAttribute('aSeed', new InstancedBufferAttribute(randoms(count * 4), 4));
   g.setAttribute('aSpin', new InstancedBufferAttribute(spin, 4));
   g.setAttribute('aShape', new InstancedBufferAttribute(shape, 3));
-  g.instanceCount = count;
-  return mesh(g, shader(debrisVert, debrisFrag, { uniforms }), 1);
+  return mesh(seeded(g, count), shader(debrisVert, debrisFrag, { uniforms }), 1);
 }
 
 /** 4. Twin helical jets along the poles, and light paths bent in from the screen edge. */

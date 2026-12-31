@@ -4,6 +4,7 @@ import { awards, milestones } from '../data/journey';
 import { about, contact, profile as me, stats } from '../data/profile';
 import { filters, flagship, flagshipMail, type Project, projects, projectsIntro } from '../data/projects';
 import { skills, skillsIntro } from '../data/skills';
+import { articleArt } from './article-art';
 import { icon, type IconName } from './icons';
 import { keepCodes } from './text';
 
@@ -63,7 +64,7 @@ const hero = () => `
     <p class="role">${esc(me.role)}</p>
   </div>
   <div class="hero-window" data-space>
-    <p class="hint"><span class="on-touch">Chạm để thả photon, chạm đúp để tạo sóng hấp dẫn</span><span class="on-mouse">Di chuột để thả photon vào hố đen, nhấp đúp để tạo sóng hấp dẫn, lăn chuột để lao vào gần</span></p>
+    <p class="hint"><span class="on-touch">Chạm để thả photon, chạm đúp để ném một hành tinh</span><span class="on-mouse">Di chuột để thả photon, nhấp đúp để ném một hành tinh vào hố đen, lăn chuột để lao vào gần</span></p>
   </div>
   <div class="hero-card glass">
     <div class="id">
@@ -196,12 +197,14 @@ const blog = () => `
     <h2>${articlesIntro.title}</h2>
     <p>${articlesIntro.body}</p>
   </div>
-  <ul class="articles glass reveal">
+  <ul class="articles">
     ${each(articles, (a, i) => `
-    <li><button type="button" data-article="${i}" aria-haspopup="dialog">
+    <li class="reveal look-${a.look}"><button type="button" class="glass" data-article="${i}" aria-haspopup="dialog">
+      <span class="a-art" aria-hidden="true">${articleArt(a.look)}</span>
+      <span class="a-topic">${esc(a.topic)}</span>
       <span class="a-title">${esc(a.title)}</span>
       <span class="a-sum">${esc(a.summary)}</span>
-      <span class="a-meta">${esc(a.topic)}<i>${a.minutes} phút đọc</i></span>
+      <span class="a-foot"><span>${a.minutes} phút đọc</span><b>Đọc bài</b></span>
     </button></li>`)}
   </ul>
 </section>`;

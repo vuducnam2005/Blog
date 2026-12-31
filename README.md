@@ -14,8 +14,9 @@ Trang giới thiệu 6 dự án thực chiến và 5 bài viết kỹ thuật. P
 | --- | --- |
 | Lăn chuột / vuốt xuống | Camera lao vào gần hố đen; lăn lên thì lùi ra xa |
 | Di chuột hoặc chạm | Thả photon, chúng xoắn vào chân trời sự kiện |
-| Nhấp đúp / chạm đúp | Sóng hấp dẫn |
-| Nút **Âm thanh** | Bật tiếng vũ trụ, to dần theo cú lao; mặc định tắt vì trình duyệt chặn tự phát |
+| Nhấp đúp / chạm đúp | Sóng hấp dẫn, và ném một hành tinh vào từ đúng điểm đó |
+| Không làm gì | Cứ khoảng 25 giây lại có một hành tinh bị hút vào, kéo giãn, nứt ra rồi nổ tung |
+| Nút **Âm thanh** | Mặc định bật, to dần theo cú lao. Trình duyệt chặn tự phát nên tiếng bắt đầu ở lần bấm, chạm hoặc nhấn phím đầu tiên; ai đã tắt thì lần sau vẫn tắt |
 | Mở một bài viết | Bảng đọc trượt lên, WebGL dừng hẳn; vuốt xuống để đóng |
 
 ## Chạy trên máy
@@ -52,7 +53,7 @@ frontend/
 backend/                 # Dành cho phần mở rộng sau này
 ```
 
-Muốn thêm bài viết hoặc dự án, chỉ cần thêm một mục vào `src/data/articles.ts` hoặc `src/data/projects.ts`.
+Muốn thêm bài viết hoặc dự án, chỉ cần thêm một mục vào `src/data/articles.ts` hoặc `src/data/projects.ts`. Mỗi bài viết chọn màu và hình minh họa bằng trường `look`; các hình nằm ở `src/ui/article-art.ts`.
 
 ## Deploy
 
