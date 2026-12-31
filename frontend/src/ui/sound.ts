@@ -26,7 +26,7 @@ const remember = (on: boolean) => {
 /**
  * Sound is on unless the visitor turned it off before. Browsers keep a page
  * silent until it is touched, so it starts at once where that is allowed and
- * otherwise on the first press, tap or key.
+ * otherwise on the first press, tap or key. Until then the button pulses.
  */
 export function initSound(engine: () => BlackHoleEngine | undefined, depth: () => number) {
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
@@ -55,11 +55,19 @@ export function initSound(engine: () => BlackHoleEngine | undefined, depth: () =
     if (audible()) space?.tick(e?.dive ?? 0, depth());
   };
 
+  /** Browsers may also stop us later: a phone call, another app, a locked screen. */
+  const watch = (c: AudioContext) => {
+    const show = () => buttons.forEach((b) => b.classList.toggle('waiting', on && c.state !== 'running'));
+    c.addEventListener('statechange', show);
+    show();
+    return c;
+  };
+
   const play = async () => {
     clearTimeout(timer);
     // Created and resumed inside the gesture itself: Safari insists on it.
-    ctx ??= new AudioContext({ latencyHint: 'playback' });
-    void ctx.resume().then(() => GESTURES.forEach((g) => removeEventListener(g, wake, true)));
+    ctx ??= watch(new AudioContext({ latencyHint: 'playback' }));
+    void ctx.resume();
     if (!space) {
       const { createSpaceAudio } = await import('../audio/spaceAudio');
       space ??= createSpaceAudio(ctx, matchMedia('(pointer: coarse)').matches);
@@ -81,12 +89,19 @@ export function initSound(engine: () => BlackHoleEngine | undefined, depth: () =
     if (on && !onButton && !audible()) void play();
   };
 
-  buttons.forEach((b) => b.addEventListener('click', () => {
+  let heard = false;
+  buttons.forEach((b) => b.addEventListener('pointerdown', () => (heard = audible())));
+  buttons.forEach((b) => b.addEventListener('click', (e) => {
     // Shown as on but still held silent by the browser: this press is the permission.
-    if (on && !audible()) return void play();
+    if (on && !(e.detail ? heard : audible())) return void play();
     on = !on;
+    // An iPhone switched to silent mutes web pages, which is right for a sound that
+    // starts by itself. Asking for it with the button is different.
+    const session = (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = on ? 'playback' : 'auto';
     remember(on);
     paint();
+    buttons.forEach((q) => q.classList.remove('waiting'));
     if (on) void play();
     else stop();
   }));
@@ -95,7 +110,7 @@ export function initSound(engine: () => BlackHoleEngine | undefined, depth: () =
   // Visitors the browser already trusts hear it without touching anything.
   setTimeout(() => {
     if (!on || ctx) return;
-    ctx = new AudioContext({ latencyHint: 'playback' });
+    ctx = watch(new AudioContext({ latencyHint: 'playback' }));
     void ctx.resume().then(() => {
       if (on) void play();
     });

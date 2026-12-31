@@ -16,7 +16,7 @@ void main() {
   float wsum = 0.0;
   for (int i = 0; i < 4; i++) {
     vec2 o = vec2(float(i & 1) * 2.0 - 1.0, float(i >> 1) * 2.0 - 1.0);
-    vec3 c = tap(uv + o * uTexel);
+    vec3 c = min(max(tap(uv + o * uTexel), 0.0), 60.0); // one bad pixel must not spread
     float l = max(c.r, max(c.g, c.b));
     c *= smoothstep(0.55, 1.9, l);
     float w = 1.0 / (1.0 + l * 0.35);

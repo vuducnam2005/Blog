@@ -2,9 +2,10 @@ precision highp float;
 in vec3 position;          // flat annulus, planet radii
 uniform mat4 viewMatrix, projectionMatrix;
 uniform vec3 uCam;
-out float vR;
-out float vVis;
-out vec3 vWorld;
+centroid out float vR;
+centroid out float vVis;
+centroid out vec3 vWorld;
+flat out vec3 vBody;
 void main() {
   vec3 c = planetAt(uFall);
   vec3 radial = normalize(c);
@@ -12,7 +13,8 @@ void main() {
   vec3 p = vec3(position.x * 0.93 - position.y * 0.10, position.x * 0.37 + position.y * 0.26, position.y * 0.96) * uSize;
   p += radial * dot(p, radial) * tide * 2.4; // the first thing the tide unravels
   vR = length(position.xy);
-  vWorld = lensPoint(c, uCam, vVis) + p * (1.0 - smoothstep(0.0, 0.05, uSince));
+  vBody = lensPoint(c, uCam, vVis);
+  vWorld = vBody + p * (1.0 - smoothstep(0.0, 0.05, uSince));
   vVis = (1.0 - smoothstep(0.55, 0.95, uFall));
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }

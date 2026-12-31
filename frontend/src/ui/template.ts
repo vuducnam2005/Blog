@@ -37,10 +37,13 @@ const links: Link[] = [
 const soundButton = (cls: string, text = '') =>
   `<button type="button" class="sound ${cls}" data-sound aria-pressed="false" aria-label="Âm thanh vũ trụ">${icon('mute', 21)}${icon('sound', 21)}${text}</button>`;
 
+const gazeButton = () =>
+  `<button type="button" class="gaze" data-gaze aria-label="Ẩn thông tin" title="Ẩn thông tin">${icon('eyeOff', 20)}<span>Ẩn thông tin</span></button>`;
+
 const topbar = () => `
 <header class="topbar">
   <a class="brand" href="#vu-tru">${avatar(128, 'avatar-sm', true)}<span><b>${me.name}</b><small>${me.handle}</small></span></a>
-  <nav aria-label="Các mục">${each(links, (l) => `<a href="#${l.id}" data-nav="${l.id}">${l.label}</a>`)}</nav>
+  <nav aria-label="Các mục">${each(links, (l) => `<a href="#${l.id}" data-nav="${l.id}">${l.label}</a>`)}${gazeButton()}</nav>
   <div class="topbar-end">
     ${soundButton('btn btn-ghost btn-sm', '<span>Âm thanh</span>')}
     <a class="btn btn-ghost btn-sm" href="${me.emailHref}">Gửi email</a>
@@ -53,6 +56,7 @@ const dock = () => `
   <span class="dock-mark" aria-hidden="true"></span>
   ${each(links.filter((l) => l.icon), (l) => `<a href="#${l.id}" data-nav="${l.id}">${icon(l.icon!, 21)}<span>${l.label}</span></a>`)}
 </nav>
+${gazeButton()}
 ${soundButton('sound-round')}
 </div>`;
 
@@ -64,7 +68,7 @@ const hero = () => `
     <p class="role">${esc(me.role)}</p>
   </div>
   <div class="hero-window" data-space>
-    <p class="hint"><span class="on-touch">Chạm để thả photon, chạm đúp để ném một hành tinh</span><span class="on-mouse">Di chuột để thả photon, nhấp đúp để ném một hành tinh vào hố đen, lăn chuột để lao vào gần</span></p>
+    <p class="hint"><span class="on-touch">Chạm để bật tiếng, chạm đúp để ném hành tinh</span><span class="on-mouse">Di chuột để thả photon, nhấp đúp để ném một hành tinh vào hố đen, lăn chuột để lao vào gần</span></p>
   </div>
   <div class="hero-card glass">
     <div class="id">

@@ -14,21 +14,25 @@ export interface Profile {
   filaments: number;
   /** Motes near the lens that give the zoom its depth. */
   dust: number;
+  /** Samples through the fireball when a planet explodes. */
+  volume: number;
+  /** Subdivision of each asteroid. */
+  rock: number;
   bloom: boolean;
 }
 
 const PROFILES: Record<Tier, Profile> = {
   MOBILE_ECO: {
     tier: 'MOBILE_ECO', dpr: 1, steps: 20, stepK: 0.36, stepMax: 3.2,
-    infall: 2500, stream: 700, debris: 80, filaments: 14, dust: 220, bloom: false,
+    infall: 2500, stream: 700, debris: 80, filaments: 14, dust: 220, volume: 14, rock: 3, bloom: false,
   },
   MOBILE_PRO: {
     tier: 'MOBILE_PRO', dpr: 1.35, steps: 28, stepK: 0.27, stepMax: 2.4,
-    infall: 4500, stream: 1400, debris: 150, filaments: 20, dust: 480, bloom: true,
+    infall: 4500, stream: 1400, debris: 150, filaments: 20, dust: 480, volume: 22, rock: 5, bloom: true,
   },
   DESKTOP_ULTRA: {
     tier: 'DESKTOP_ULTRA', dpr: 1.75, steps: 46, stepK: 0.17, stepMax: 1.6,
-    infall: 9000, stream: 2600, debris: 300, filaments: 28, dust: 1000, bloom: true,
+    infall: 9000, stream: 2600, debris: 300, filaments: 28, dust: 1000, volume: 36, rock: 7, bloom: true,
   },
 };
 

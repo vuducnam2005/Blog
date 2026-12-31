@@ -95,14 +95,16 @@ void main() {
   color = blackbody(k);
   color = mix(color, vec3(0.32, 0.86, 1.0), step(0.70, fract(aSeed.w * 37.0)) * smoothstep(3.0, 9.0, r) * 0.85);
   color = mix(vec3(1.0, 0.16, 0.03), color, smoothstep(1.25, 2.3, r));   // gravitational redshift
-  alpha = smoothstep(0.0, 0.12, tau) * smoothstep(1.12, 2.1, r) * mix(0.26, 0.8, smoothstep(12.0, 3.0, r));
+  // mostly faint dust, a few real sparks
+  alpha = smoothstep(0.0, 0.12, tau) * smoothstep(1.12, 2.1, r) * mix(0.10, 0.62, smoothstep(11.0, 3.0, r));
+  alpha *= 0.30 + 1.5 * pow(fract(aSeed.w * 91.0), 5.0);
 #elif MODE == STREAM
   tau = fract(uTime * mix(0.045, 0.085, aSeed.w) + aSeed.x * 13.7 + aSeed.z * 5.1);
   dt = 0.004 + 0.012 * tau;
   r = length(pathAt(tau).xz);
   size = mix(0.022, 0.055, aSeed.y);
   color = mix(blackbody(13.0), blackbody(5.0), smoothstep(0.05, 0.85, tau));
-  alpha = smoothstep(0.0, 0.03, tau) * (1.0 - smoothstep(0.86, 1.0, tau)) * 0.7 * uStream;
+  alpha = smoothstep(0.0, 0.03, tau) * (1.0 - smoothstep(0.86, 1.0, tau)) * (0.12 + 0.8 * pow(fract(aSeed.w * 53.0), 4.0)) * uStream;
 #elif MODE == DUST
   tau = 0.0;
   dt = 0.0;
@@ -126,10 +128,10 @@ void main() {
   r = length(blastAt(aSeed, tau, 1.0, 11.0, gone));
   if (tau <= 0.0 || gone >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vColor = vec3(0.0); vCap = vec3(0.0); return; }
   dt = min(0.055 + 0.05 * gone, tau);
-  size = mix(0.022, 0.085, aSeed.y * aSeed.y) * (0.5 + 0.5 * uSize);
+  size = mix(0.010, 0.062, pow(aSeed.y, 4.0)) * (0.5 + 0.5 * uSize);
   color = blackbody(mix(9.5, 2.2, clamp(tau * 0.55 + aSeed.z * 0.25, 0.0, 1.0)));
-  color = mix(color, uTint, step(0.76, fract(aSeed.y * 13.0)) * 0.8);
-  alpha = (1.9 + 5.0 * exp(-tau * 2.0)) * (1.0 - smoothstep(0.72, 1.0, gone)) * smoothstep(1.3, 2.4, r) * uPower;
+  color = mix(color, uTint, step(0.90, fract(aSeed.y * 13.0)) * 0.6);
+  alpha = (0.35 + 2.6 * pow(fract(aSeed.x * 71.0), 3.0)) * (1.0 + 2.6 * exp(-tau * 2.0)) * (1.0 - smoothstep(0.72, 1.0, gone)) * smoothstep(1.3, 2.4, r) * uPower;
 #else
   float age = uTime - aBirth.x;
   tau = age / aBirth.y;
@@ -174,6 +176,6 @@ void main() {
   float gh = length(oh / dot(oh, fwd) * length(uCam) + uCam);
   float gt = length(ot / dot(ot, fwd) * length(uCam) + uCam);
   float gm = length(om / dot(om, fwd) * length(uCam) + uCam);
-  alpha *= mix(0.05, 1.0, smoothstep(2.3, 3.1, min(min(gh, gt), gm)));
+  alpha *= smoothstep(2.45, 3.1, min(min(gh, gt), gm));
   vColor = color * alpha * min(vh, vt) * uGain;
 }

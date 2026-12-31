@@ -66,7 +66,12 @@ function impulse(ctx: BaseAudioContext, seconds: number): AudioBuffer {
   return buffer;
 }
 
-export function createSpaceAudio(ctx: BaseAudioContext, light: boolean): SpaceAudio {
+/**
+ * @param phone for speakers the size of a fingernail: they play next to nothing
+ * below 400 Hz, so the pad moves up an octave, the deep parts are heard through
+ * their overtones, and the whole mix is louder. Also a shorter, cheaper hall.
+ */
+export function createSpaceAudio(ctx: BaseAudioContext, phone: boolean): SpaceAudio {
   const gain = (value: number, to: AudioNode) => {
     const g = ctx.createGain();
     g.gain.value = value;
@@ -127,12 +132,27 @@ export function createSpaceAudio(ctx: BaseAudioContext, light: boolean): SpaceAu
   glue.ratio.value = 1.8;
   glue.attack.value = 0.03;
   glue.release.value = 0.4;
-  glue.connect(limiter);
+  if (phone) {
+    const lift = filter('highshelf', 520, 0.7, gain(1.5, limiter));
+    lift.gain.value = 7;
+    glue.connect(filter('highpass', 95, 0.7, lift));
+  } else glue.connect(limiter);
 
   const hall = ctx.createConvolver();
-  hall.buffer = impulse(ctx, light ? 3.6 : 6.5);
+  hall.buffer = impulse(ctx, phone ? 3.6 : 6.5);
   hall.connect(gain(0.8, glue));
   const dry = gain(0.8, glue);
+  if (phone) {
+    // The ear fills in a bass note from its overtones alone.
+    const grit = ctx.createWaveShaper();
+    grit.curve = Float32Array.from({ length: 1025 }, (_, i) => {
+      const x = (i - 512) / 512;
+      return Math.tanh(x * 7) - 0.35 * Math.tanh(x * 7) ** 2;
+    });
+    grit.oversample = '2x';
+    grit.connect(filter('highpass', 330, 0.7, filter('lowpass', 1500, 0.5, gain(0.30, limiter))));
+    dry.connect(filter('lowpass', 170, 0.7, grit));
+  }
 
   // ---- 1. rumble: what you feel. Saturated, so its overtones survive phone speakers
   const brown = noiseBuffer(ctx, 9, true);
@@ -149,11 +169,14 @@ export function createSpaceAudio(ctx: BaseAudioContext, light: boolean): SpaceAu
   lfo(0.11, 0.025, sub.gain);
 
   // ---- 2. pad: slow minor chords, half organ, half distant choir
-  const padTone = filter('lowpass', 520, 0.6, dry);
+  const up = phone ? 12 : 0;
+  const open = phone ? 2.3 : 1;
+  const padTone = filter('lowpass', 520 * open, 0.6, dry);
   padTone.connect(gain(0.75, hall));
   const pad = gain(0.26, padTone);
-  lfo(0.05, 150, padTone.frequency);
-  const voices = CHORDS[0]!.map((note, i) => {
+  lfo(0.05, 150 * open, padTone.frequency);
+  const voices = CHORDS[0]!.map((base, i) => {
+    const note = base + up;
     const level = gain([0.17, 0.15, 0.12, 0.095, 0.08][i]!, panner([0, -0.3, 0.35, -0.55, 0.6][i]!, pad));
     lfo(0.06 + i * 0.023, level.gain.value * 0.35, level.gain);
     const soft = gain(0.42, level);
@@ -215,7 +238,7 @@ export function createSpaceAudio(ctx: BaseAudioContext, light: boolean): SpaceAu
       to(rumbleTone.frequency, 88 + 40 * depth + 190 * rush, 0.18);
       to(sub.gain, 0.06 + 0.04 * depth + 0.18 * rush - 0.02 * away);
       to(pad.gain, 0.26 + 0.08 * depth + 0.4 * rush - 0.05 * away, 0.25);
-      to(padTone.frequency, 480 + 420 * depth + 1500 * rush, 0.25);
+      to(padTone.frequency, (480 + 420 * depth + 1500 * rush) * open, 0.25);
       to(wind.gain, 0.06 + 0.04 * depth + 0.4 * rush + 0.1 * away, 0.15);
       bands.forEach((b) => to(b.detune, 1150 * rush - 500 * away, 0.2));
 
@@ -234,7 +257,7 @@ export function createSpaceAudio(ctx: BaseAudioContext, light: boolean): SpaceAu
         nextChord = now + CHORD_SECONDS;
         chord = (chord + 1) % CHORDS.length;
         CHORDS[chord]!.forEach((note, i) => {
-          voices[i]!.forEach((o, k) => o.frequency.setTargetAtTime(hz(note + (k === 3 ? 12 : 0)), now, 1.1));
+          voices[i]!.forEach((o, k) => o.frequency.setTargetAtTime(hz(note + up + (k === 3 ? 12 : 0)), now, 1.1));
         });
       }
       if (now >= nextBell) {
@@ -265,9 +288,10 @@ export function createSpaceAudio(ctx: BaseAudioContext, light: boolean): SpaceAu
       const g = gain(0, out);
       g.gain.setValueAtTime(0.9, now);
       g.gain.exponentialRampToValueAtTime(1e-4, now + 1.6);
-      const f = filter('lowpass', 1600, 0.7, g);
-      f.frequency.setValueAtTime(1600, now);
-      f.frequency.exponentialRampToValueAtTime(70, now + 1.3);
+      const bright = phone ? 3800 : 1600;
+      const f = filter('lowpass', bright, 0.7, g);
+      f.frequency.setValueAtTime(bright, now);
+      f.frequency.exponentialRampToValueAtTime(phone ? 260 : 70, now + 1.3);
       s.connect(f);
       s.start(now, Math.random() * 4, 1.7);
     },

@@ -5,6 +5,7 @@ import {
 } from 'three';
 import { shader, type Uniforms } from './material';
 import debrisFrag from './shaders/debris.frag?raw';
+import rock from './shaders/rock.glsl?raw';
 import debrisVert from './shaders/debris.vert?raw';
 import filamentFrag from './shaders/filament.frag?raw';
 import filamentVert from './shaders/filament.vert?raw';
@@ -24,7 +25,7 @@ export const STAR = new Vector3(-9, 2.7, 24.7);
 
 // Deterministic, so the sky looks the same on every visit.
 let seed = 20050;
-function rnd(): number {
+export function rnd(): number {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -110,28 +111,30 @@ export function createTidalStar(count: number, uniforms: Uniforms): Object3D {
   return group;
 }
 
-/** A lumpy boulder, ready to be instanced. */
-export function rockGeometry(): InstancedBufferGeometry {
-  const rock = new IcosahedronGeometry(1, 1);
-  const p = rock.getAttribute('position');
-  const v = new Vector3();
-  const bumps = new Map<string, number>();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const key = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
-    if (!bumps.has(key)) bumps.set(key, 0.68 + rnd() * 0.55);
-    v.multiplyScalar(bumps.get(key)!);
-    p.setXYZ(i, v.x, v.y, v.z);
+/** A smooth ball with shared corners; rock.glsl gives every instance its own shape. */
+export function rockGeometry(detail: number): InstancedBufferGeometry {
+  const ball = new IcosahedronGeometry(1, detail).getAttribute('position');
+  const corners = new Map<string, number>();
+  const points: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i < ball.count; i++) {
+    const p = [ball.getX(i), ball.getY(i), ball.getZ(i)];
+    const key = p.map((x) => x.toFixed(3)).join();
+    if (!corners.has(key)) {
+      corners.set(key, points.length / 3);
+      points.push(...p);
+    }
+    index.push(corners.get(key)!);
   }
-
   const g = new InstancedBufferGeometry();
-  g.setAttribute('position', p);
+  g.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
+  g.setIndex(index);
   return g;
 }
 
 /** 3. Tumbling rock that cracks open, glows and is stretched apart before the ISCO. */
-export function createDebris(count: number, uniforms: Uniforms): Object3D {
-  const g = rockGeometry();
+export function createDebris(count: number, detail: number, uniforms: Uniforms): Object3D {
+  const g = rockGeometry(detail);
   const spin = new Float32Array(count * 4);
   const shape = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
@@ -141,7 +144,7 @@ export function createDebris(count: number, uniforms: Uniforms): Object3D {
   }
   g.setAttribute('aSpin', new InstancedBufferAttribute(spin, 4));
   g.setAttribute('aShape', new InstancedBufferAttribute(shape, 3));
-  return mesh(seeded(g, count), shader(debrisVert, debrisFrag, { uniforms }), 1);
+  return mesh(seeded(g, count), shader(rock + debrisVert, debrisFrag, { uniforms }), 1);
 }
 
 /** 4. Twin helical jets along the poles, and light paths bent in from the screen edge. */

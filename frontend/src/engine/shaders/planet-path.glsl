@@ -18,17 +18,20 @@ vec3 orbitTurn(vec3 p, float a) {
   float c = cos(a), s = -sin(a);
   return p * c + cross(n, p) * s + n * dot(n, p) * (1.0 - c);
 }
-// A fragment thrown out by the blast, slowed, then wound back into the hole.
-// `k` runs 0..1 as gravity takes over.
-vec3 blastAt(vec4 seed, float t, float slow, float fast, out float k) {
+// Something thrown out by the blast from `start` (relative to the planet), slowed,
+// then wound back into the hole. `k` runs 0..1 as gravity takes over.
+vec3 flung(vec3 start, vec3 v, float lag, float t, out float k) {
   vec3 o = planetAt(1.0);
+  vec3 ahead = orbitTurn(normalize(o), PI * 0.5);
+  vec3 p = o + start + (v + ahead * 1.6 * uSize) * (1.0 - exp(-1.7 * max(t, 0.0))) / 1.7;
+  k = clamp((t - 0.35) / (2.0 + 2.6 * lag), 0.0, 1.0);
+  float r = length(p);
+  p = orbitTurn(p, k * k * (3.4 + 3.0 * lag));
+  return p / r * mix(r, 1.1, k * k * k);
+}
+vec3 blastAt(vec4 seed, float t, float slow, float fast, out float k) {
   float z = seed.x * 2.0 - 1.0, a = seed.y * TAU;
   vec3 d = vec3(sqrt(1.0 - z * z) * vec2(cos(a), sin(a)), z);
-  vec3 ahead = orbitTurn(normalize(o), PI * 0.5);
   float v = mix(slow, fast, seed.w * seed.w * seed.w) * (0.5 + 0.5 * uSize);
-  vec3 p = o + d * uSize * 0.5 + (d * v + ahead * 1.6 * uSize) * (1.0 - exp(-1.7 * max(t, 0.0))) / 1.7;
-  k = clamp((t - 0.35) / (2.0 + 2.6 * seed.z), 0.0, 1.0);
-  float r = length(p);
-  p = orbitTurn(p, k * k * (3.4 + 3.0 * seed.z));
-  return p / r * mix(r, 1.1, k * k * k);
+  return flung(d * uSize * 0.5, d * v, seed.z, t, k);
 }

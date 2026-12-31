@@ -61,6 +61,18 @@
   background: rgb(10 13 23 / 0.92);
   color: var(--ink);
 }
+/* On, but the browser is waiting for a first tap. */
+.sound-round.waiting {
+  animation: call 1.9s ease-out infinite;
+}
+@keyframes call {
+  from {
+    box-shadow: 0 0 0 0 rgb(255 158 44 / 0.6);
+  }
+  to {
+    box-shadow: 0 0 0 16px rgb(255 158 44 / 0);
+  }
+}
 .dock-mark {
   position: absolute;
   inset: 5px auto 5px 5px;
@@ -105,8 +117,15 @@
     justify-content: space-between;
     gap: 24px;
     padding: 14px var(--gutter);
-    background: linear-gradient(rgb(3 5 11 / 0.96) 68%, transparent);
     padding-bottom: 26px;
+  }
+  .topbar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(rgb(3 5 11 / 0.96) 68%, transparent);
+    pointer-events: none;
   }
   .topbar nav {
     display: flex;
@@ -154,6 +173,115 @@
 @media (min-width: 900px) and (max-width: 1100px) {
   .topbar .sound span,
   .topbar a.btn {
+    display: none;
+  }
+}
+
+/* "Ẩn thông tin" and what the page looks like once it is pressed. */
+.gaze {
+  display: grid;
+  place-items: center;
+  transition: opacity 0.6s, color 0.2s, background-color 0.2s;
+}
+.dockbar .gaze {
+  position: absolute;
+  right: 1px;
+  bottom: calc(100% + 1px);
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgb(150 180 220 / 0.3);
+  border-radius: 50%;
+  background: rgb(10 13 23 / 0.86);
+  color: var(--ink);
+}
+.dockbar .gaze span {
+  display: none;
+}
+.flat [data-gaze] {
+  display: none;
+}
+
+main,
+.dock,
+.topbar nav a,
+.topbar .brand,
+.topbar a.btn {
+  transition: opacity 0.5s, visibility 0s, color 0.2s, background-color 0.2s;
+}
+.topbar::before,
+.dockbar::before {
+  transition: opacity 0.5s;
+}
+.gazing main,
+.gazing .dock,
+.gazing .topbar nav a,
+.gazing .topbar .brand,
+.gazing .topbar a.btn {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.5s, visibility 0s 0.5s;
+}
+.gazing .topbar::before,
+.gazing .dockbar::before {
+  opacity: 0;
+}
+.gazing .topbar,
+.gazing .dockbar {
+  pointer-events: none;
+}
+.gazing .topbar button,
+.gazing .dockbar button {
+  pointer-events: auto;
+}
+.gazing .sound {
+  transition: opacity 0.6s;
+}
+.still .gaze:not(:focus-visible),
+.still .sound:not(:focus-visible) {
+  opacity: 0.38;
+}
+@media (hover: hover) {
+  .still body {
+    cursor: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .topbar .gaze {
+    grid-auto-flow: column;
+    gap: 7px;
+    margin-left: 6px;
+    padding: 8px 13px;
+    border: 1px solid rgb(92 225 230 / 0.34);
+    border-radius: 10px;
+    background: rgb(12 20 34 / 0.7);
+    color: var(--ink);
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+  .topbar .gaze:hover {
+    background: rgb(92 225 230 / 0.16);
+  }
+}
+@media (min-width: 900px) and (max-width: 1360px) {
+  .topbar {
+    gap: 14px;
+  }
+  .topbar nav a {
+    padding-inline: 10px;
+  }
+  .topbar .gaze {
+    padding-inline: 11px;
+  }
+  .topbar .gaze .icon {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1240px) {
+  .topbar .gaze .icon {
+    display: block;
+  }
+  .topbar .gaze span {
     display: none;
   }
 }

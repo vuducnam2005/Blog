@@ -17,7 +17,7 @@ interface Options {
   lib?: boolean;
 }
 
-const HEAD = 'precision highp float;\nprecision highp int;\n';
+const HEAD = 'precision highp float;\nprecision highp int;\nprecision highp sampler3D;\n';
 
 export function shader(vertexShader: string, fragmentShader: string, o: Options): RawShaderMaterial {
   const lib = o.lib ?? true;

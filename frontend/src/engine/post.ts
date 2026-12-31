@@ -25,9 +25,9 @@ export class FullscreenPass {
     this.scene.add(this.mesh);
   }
 
-  render(renderer: WebGLRenderer, material: RawShaderMaterial, target: WebGLRenderTarget | null): void {
+  render(renderer: WebGLRenderer, material: RawShaderMaterial, target: WebGLRenderTarget | null, layer = 0): void {
     this.mesh.material = material;
-    renderer.setRenderTarget(target);
+    renderer.setRenderTarget(target, layer);
     renderer.render(this.scene, this.camera);
   }
 }

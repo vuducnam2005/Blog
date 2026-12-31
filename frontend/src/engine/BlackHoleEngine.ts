@@ -1,7 +1,7 @@
 import {
   HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, MathUtils, Matrix3, Mesh,
   NoToneMapping, PerspectiveCamera, RepeatWrapping, RGBAFormat, Scene, Vector2, Vector3, Vector4, WebGLRenderer,
-  WebGLRenderTarget,
+  WebGL3DRenderTarget, WebGLRenderTarget,
 } from 'three';
 import { CameraPath, CHAPTERS } from './cameraPath';
 import {
@@ -16,8 +16,10 @@ import blackholeFrag from './shaders/blackhole.frag?raw';
 import fullscreenVert from './shaders/fullscreen.vert?raw';
 import noiseFrag from './shaders/noise.frag?raw';
 import skyFrag from './shaders/sky.frag?raw';
+import volumeFrag from './shaders/volume.frag?raw';
 
 const SHOCK_SECONDS = 0.85;
+const VOLUME = 64;
 
 export interface EngineOptions {
   canvas: HTMLCanvasElement;
@@ -43,6 +45,7 @@ export class BlackHoleEngine {
   private readonly governor: Governor;
   private readonly noise: WebGLRenderTarget;
   private readonly sky: WebGLRenderTarget;
+  private readonly volume: WebGL3DRenderTarget;
 
   private readonly time = { value: 40 };
   private readonly feed = { value: 0 };
@@ -79,6 +82,7 @@ export class BlackHoleEngine {
   private driftTo = new Vector2();
   private arrivals: { at: number; amount: number }[] = [];
   private paused = false;
+  private gaze = 0;
   private hidden = document.hidden;
   private lost = false;
   private ready = false;
@@ -108,9 +112,16 @@ export class BlackHoleEngine {
       wrapS: RepeatWrapping, minFilter: LinearFilter, magFilter: LinearFilter, type: HalfFloatType,
       format: RGBAFormat, generateMipmaps: false, depthBuffer: false,
     });
+    this.volume = new WebGL3DRenderTarget(VOLUME, VOLUME, VOLUME, {
+      wrapS: RepeatWrapping, wrapT: RepeatWrapping, minFilter: LinearMipmapLinearFilter,
+      magFilter: LinearFilter, generateMipmaps: false, depthBuffer: false,
+    });
+    this.volume.texture.wrapR = RepeatWrapping;
     this.bake();
 
     const uniforms = {
+      uVol: { value: this.volume.texture },
+      uBlast: { value: new Vector4() },
       uTime: this.time,
       uCam: { value: this.camera.position },
       uRes: this.res,
@@ -137,10 +148,10 @@ export class BlackHoleEngine {
     hole.renderOrder = 0;
 
     this.touch = new TouchField(uniforms);
-    this.planet = new PlanetFall(Math.round(p.infall * 0.17), Math.round(p.infall * 0.08), Math.round(p.debris * 0.2), uniforms);
+    this.planet = new PlanetFall(p, uniforms.uBlast, uniforms);
     this.scene.add(
       hole,
-      createDebris(p.debris, uniforms),
+      createDebris(p.debris, p.rock, uniforms),
       createTidalStar(p.stream, uniforms),
       createJets(uniforms),
       createFilaments(p.filaments, uniforms),
@@ -166,6 +177,9 @@ export class BlackHoleEngine {
     this.ready = true;
     this.born = this.clock;
     this.nextPlanet = this.clock + 4;
+    this.planet.warm(true);
+    this.render(0);
+    this.planet.warm(false);
     this.render(0);
     this.wake();
   }
@@ -175,6 +189,11 @@ export class BlackHoleEngine {
     this.paused = paused;
     if (paused) this.rush = this.rushVel = 0;
     this.wake();
+  }
+
+  /** With the page's text out of the way the scene takes the whole screen. */
+  setGaze(on: boolean): void {
+    this.gaze = on ? 1 : 0;
   }
 
   /** Sends `count` photons from a point on screen into the hole. */
@@ -248,6 +267,7 @@ export class BlackHoleEngine {
 
     const goal = this.o.progress();
     this.s = still ? goal : MathUtils.damp(this.s, goal, 4.2, dt);
+    this.path.open = still ? this.gaze : MathUtils.damp(this.path.open, this.gaze, 2.6, dt);
     this.drift.lerp(this.driftTo, 1 - Math.exp(-2.5 * dt));
     const intro = still ? 1 : 1 - Math.pow(1 - Math.min((this.clock - this.born) / 2.8, 1), 4);
     const sway = still ? 0 : Math.sin(this.clock * 0.13) * 0.35;
@@ -385,9 +405,17 @@ export class BlackHoleEngine {
     const pass = new FullscreenPass(noise);
     pass.render(this.renderer, noise, this.noise);
     pass.render(this.renderer, sky, this.sky);
+    const slice = shader(fullscreenVert, volumeFrag, { lib: false, depthTest: false, uniforms: { uSlice: { value: 0 } } });
+    for (let z = 0; z < VOLUME; z++) {
+      slice.uniforms.uSlice!.value = (z + 0.5) / VOLUME;
+      this.volume.texture.generateMipmaps = z === VOLUME - 1; // once, when the last slice is in
+      pass.render(this.renderer, slice, this.volume, z);
+    }
+    this.volume.texture.generateMipmaps = false;
     this.renderer.setRenderTarget(null);
     noise.dispose();
     sky.dispose();
+    slice.dispose();
   }
 
   /**

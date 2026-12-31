@@ -16,6 +16,7 @@ Trang giới thiệu 6 dự án thực chiến và 5 bài viết kỹ thuật. P
 | Di chuột hoặc chạm | Thả photon, chúng xoắn vào chân trời sự kiện |
 | Nhấp đúp / chạm đúp | Sóng hấp dẫn, và ném một hành tinh vào từ đúng điểm đó |
 | Không làm gì | Cứ khoảng 25 giây lại có một hành tinh bị hút vào, kéo giãn, nứt ra rồi nổ tung |
+| Nút **Ẩn thông tin** | Ẩn toàn bộ chữ, chỉ còn vũ trụ; vẫn cuộn để lao vào và nhấp đúp để ném hành tinh. Bấm lại hoặc nhấn Esc để hiện lại |
 | Nút **Âm thanh** | Mặc định bật, to dần theo cú lao. Trình duyệt chặn tự phát nên tiếng bắt đầu ở lần bấm, chạm hoặc nhấn phím đầu tiên; ai đã tắt thì lần sau vẫn tắt |
 | Mở một bài viết | Bảng đọc trượt lên, WebGL dừng hẳn; vuốt xuống để đóng |
 

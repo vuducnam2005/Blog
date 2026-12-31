@@ -8,9 +8,11 @@ uniform mat4 viewMatrix, projectionMatrix;
 uniform vec3 uCam;
 uniform float uTime;
 
-out vec3 vWorld;
-out vec3 vObj;
-out float vRadius;
+centroid out vec3 vWorld;
+centroid out vec3 vObj;
+centroid out vec3 vN;
+centroid out float vHeat;
+centroid out float vShade;
 
 mat3 rot(vec3 a, float t) {
   float c = cos(t), s = sin(t), k = 1.0 - c;
@@ -38,13 +40,18 @@ void main() {
   grow *= smoothstep(0.05, 0.4, vis) * smoothstep(1.6, 4.6, length(at - uCam));
 
   mat3 m = rot(normalize(aSpin.xyz), uTime * aSpin.w + aSeed.y * 40.0);
-  vec3 p = m * (position * aShape);
+  vec3 body, nor;
+  vec3 id = aSeed.xyz * 7.0;
+  rock(position, id, body, nor);
+  vec3 p = m * (body * aShape);
   vec3 radial = normalize(c);
   p += radial * dot(p, radial) * tide * 2.6;
   p -= (p - radial * dot(p, radial)) * tide * 0.35;
 
   vWorld = at + p * grow;
-  vObj = position * 1.7 + aSeed.xyz * 9.0;
-  vRadius = r;
+  vObj = body * (0.7 + 5.0 * aShape.x) + id;
+  vN = m * normalize(nor / aShape);
+  vHeat = smoothstep(6.4, 3.2, r);
+  vShade = fract(aSeed.w * 17.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }

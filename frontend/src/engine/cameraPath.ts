@@ -44,6 +44,8 @@ export class CameraPath {
   exposure = 1;
   stream = 1;
   time = 1;
+  /** 1 when no text shares the screen: the hole moves to the middle and nothing is dimmed for legibility. */
+  open = 0;
   private curve!: CatmullRomCurve3;
   private readonly pos = new Vector3();
   private readonly aim = new Vector3();
@@ -87,6 +89,7 @@ export class CameraPath {
     const mix = (x: number, y: number) => x + (y - x) * t;
 
     this.exposure = mix(a.exposure, b.exposure);
+    this.exposure += (Math.max(this.exposure, 0.8) - this.exposure) * this.open;
     this.stream = mix(a.stream, b.stream);
     this.time = mix(a.time, b.time);
 
@@ -114,8 +117,9 @@ export class CameraPath {
 
     // Lens shift: slides the hole across the screen without turning the camera.
     const e = cam.projectionMatrix.elements;
-    e[8] = -(mix(a.at[0], b.at[0]) * wide + mix(a.atTall[0], b.atTall[0]) * this.tall);
-    e[9] = -(mix(a.at[1], b.at[1]) * wide + mix(a.atTall[1], b.atTall[1]) * this.tall);
+    const shift = 1 - this.open;
+    e[8] = -(mix(a.at[0], b.at[0]) * wide + mix(a.atTall[0], b.atTall[0]) * this.tall) * shift;
+    e[9] = -(mix(a.at[1], b.at[1]) * wide + mix(a.atTall[1], b.atTall[1]) * this.tall) * shift;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
 }

@@ -25,7 +25,7 @@ void main() {
   vec2 n = vec2(-d.y, d.x) * 1.35;
   gl_Position = a + vec4(n * position.y / (uRes * 0.5) * a.w, 0.0, 0.0);
   float pulse = fract(t * 0.9 - uTime * (0.05 + 0.07 * aSeed.z) + aSeed.w);
-  vGlow = (0.006 + 0.17 * exp(-pow((pulse - 0.5) * 8.0, 2.0)))
+  vGlow = (0.001 + 0.062 * exp(-pow((pulse - 0.5) * 8.0, 2.0)))
         * smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.93, 1.0, t)) * vis;
   vUv = vec2(t, position.y);
 }

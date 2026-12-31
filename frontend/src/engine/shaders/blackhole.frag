@@ -64,7 +64,7 @@ float doppler(vec3 p, float r, vec3 d) {
   return sqrt(max(1.0 - 1.0 / r, 0.05)) * 1.16 / (gamma * (1.0 + beta * dot(tang, d)));
 }
 
-vec4 discNoise(float r, float phi, float lod) {
+vec4 discNoise(float r, float phi, float fine, float lod) {
   // Keplerian shear winds a texture up forever, so two copies take turns: each
   // one is reset while its partner carries the full weight.
   const float T = 13.0;
@@ -76,7 +76,7 @@ vec4 discNoise(float r, float phi, float lod) {
   float v = log(r) * 0.62;
   vec2 uv1 = vec2(2.0 * (u - om * (p1 - 0.5) * T / TAU) + floor(c) * 0.37, v);
   vec2 uv2 = vec2(2.0 * (u - om * (p2 - 0.5) * T / TAU) + floor(c + 0.5) * 0.61 + 0.23, v + 0.41);
-  vec4 n = mix(textureLod(uNoise, uv1, lod), textureLod(uNoise, uv2, lod), w);
+  vec4 n = mix(textureLod(uNoise, uv1 * fine, lod), textureLod(uNoise, uv2 * fine, lod), w);
   // restore the contrast that blending two layers averages away
   return clamp(0.45 + (n - 0.45) * inversesqrt(w * w + (1.0 - w) * (1.0 - w)), 0.0, 1.3);
 }
@@ -84,30 +84,41 @@ vec4 discNoise(float r, float phi, float lod) {
 // Emission (rgb) and opacity (a) where a ray pierces the equatorial plane.
 vec4 shadeDisc(vec3 p, vec3 d, float path) {
   float r = length(p.xz);
-  if (r < DISC_IN * 0.92 || r > DISC_OUT) return vec4(0.0);
+  if (r < DISC_IN * 0.90 || r > DISC_OUT) return vec4(0.0);
 
   float foot = uPixel * path / max(abs(d.y), 0.06);
   float lod = clamp(log2(foot / r * 230.0), 0.0, 6.0);
-  vec4 n = discNoise(r, atan(p.z, p.x), lod);
+  float phi = atan(p.z, p.x);
+  vec4 n = discNoise(r, phi, 1.0, lod);
 
-  float inner = smoothstep(DISC_IN * 0.94, DISC_IN + 0.42, r);
-  float outer = 1.0 - smoothstep(4.6, DISC_OUT, r + (n.r - 0.5) * 2.2);
-  float body = inner * outer;
+  // The gas has height: slide the hit along the ray to where it meets the crests.
+  vec3 q = p - d * (n.r - 0.45) * 0.085 * r / max(abs(d.y), 0.22);
+  r = length(q.xz);
+  phi = atan(q.z, q.x);
+  n = mix(n, discNoise(r, phi, 1.0, lod), 0.8);
+  vec4 f = discNoise(r, phi, 3.0, lod + 1.58);  // threads too fine for the first layer
 
-  float fil = 0.30 + 1.25 * n.g * n.g + 0.55 * n.r;
-  float dens = body * fil * (1.0 - 0.62 * n.a * smoothstep(2.6, 5.0, r));
+  float inner = smoothstep(DISC_IN * 0.94, DISC_IN + 0.30, r);
+  float outer = 1.0 - smoothstep(4.4, DISC_OUT, r + (n.r - 0.5) * 3.0);
+  float threads = n.g * n.g * (0.45 + 1.1 * f.g) + 0.45 * f.g * f.g * f.g;
+  float fil = 0.07 + 1.30 * threads + 0.42 * n.r * n.r + 0.16 * f.r;
+  float gaps = 1.0 - 0.80 * n.a * smoothstep(2.4, 4.2, r) * (0.55 + 0.45 * f.a);
+  float dens = inner * outer * fil * gaps;
 
-  float del = doppler(p, r, d);
-  float heat = pow(DISC_IN / r, 0.66);
-  float k = 7.4 * heat * del * (0.9 + 0.35 * n.b);
+  float del = doppler(q, r, d);
+  // Temperature of a thin accretion disc, falling to zero stress at its inner edge.
+  float heat = pow(DISC_IN / r, 0.75);
+  float k = 6.9 * heat * del * (0.86 + 0.30 * n.b + 0.16 * f.g);
   vec3 c = blackbody(k);
-  c = mix(c, c * c, 0.35);                      // deeper embers, whites unchanged
-  c = mix(c, vec3(0.42, 0.74, 1.0), 0.62 * smoothstep(7.5, 12.5, k));
+  c = mix(c, c * c, 0.55 * (1.0 - smoothstep(4.0, 7.0, k)));   // embers go red, not brown
+  c = mix(c, vec3(0.62, 0.80, 1.0), 0.40 * smoothstep(7.5, 13.0, k));
 
-  float power = pow(DISC_IN / r, 1.75) * (1.0 + 2.4 * n.b * n.b);
-  float beam = pow(del, 3.2) + 0.11;            // floor keeps the receding side legible
-  float e = dens * power * beam * 1.9;
-  return vec4(c * e / (1.0 + e * 0.30), clamp(dens * 1.15, 0.0, 0.95));
+  float power = pow(DISC_IN / r, 1.9) * (1.0 + 2.2 * n.b * n.b);
+  float beam = pow(del, 3.0) + 0.07;            // floor keeps the receding side legible
+  float e = dens * power * beam * 2.3;
+  // a long shoulder, so the approaching side keeps its threads instead of going flat white
+  e = e / (1.0 + 0.42 * e);
+  return vec4(c * e, clamp(dens * 1.35, 0.0, 0.96));
 }
 
 void main() {
@@ -138,7 +149,7 @@ void main() {
 
   if (!marched) {
     // Early-out: one analytic Einstein deflection bends the whole sky.
-    dir = normalize(rd - bn * (1.5 / b * (F(tc) + 2.0 / 3.0)));
+    dir = normalize(rd - bn * (1.5 / b * (F(tc) + 2.0 / 3.0) * (1.0 + 1.47 / b)));
   } else {
     vec3 x = ro + bp * squeeze;
     vec3 v = rd;
@@ -177,14 +188,14 @@ void main() {
       if (min(ya, yb) < 1.1 || xp.y * x.y < 0.0) {
         float rm = length((x.xz + xp.xz) * 0.5);
         if (rm > DISC_IN * 0.85 && rm < DISC_OUT) {
-          float H = 0.055 * rm;
+          float H = 0.050 * rm;
           float ea = exp(-ya / H), eb = exp(-yb / H);
           float cross0 = xp.y * x.y < 0.0 ? 2.0 - ea - eb : abs(ea - eb);
           float dy = abs(x.y - xp.y);
           float amount = dy > 1e-3 ? H * cross0 / dy * dl : ea * dl;
           float prof = smoothstep(DISC_IN * 0.85, 3.2, rm) * (1.0 - smoothstep(4.5, DISC_OUT, rm));
           float del = doppler(x, length(x.xz) + 0.01, normalize(v));
-          float tau = amount * prof * 0.16;
+          float tau = amount * prof * (bEff < BC ? 0.035 : 0.11); // the shadow stays black
           col += trans * blackbody(6.0 * pow(DISC_IN / rm, 0.7) * del) * tau
                * (pow(del, 3.0) + 0.05) * pow(DISC_IN / rm, 1.3) * 1.1;
           trans *= exp(-tau * 0.55);
@@ -219,13 +230,14 @@ void main() {
     float ang = atan(dot(bn, up), side);
     float ca = textureLod(uNoise, vec2(ang / TAU * 3.0 - uTime * 0.05, 0.3 + uTime * 0.013), 1.0).g;
     float cb = textureLod(uNoise, vec2(ang / TAU * 5.0 + uTime * 0.08, 0.7), 2.0).r;
-    float w1 = max(0.030, px * 0.85), w2 = max(0.011, px * 0.6);
+    float w1 = max(0.0165, px * 0.80), w2 = max(0.0065, px * 0.55);
     float r1 = (bEff - 2.665) / w1, r2 = (bEff - 2.606) / w2;
-    float beam = mix(0.42, 1.9, smoothstep(-0.9, 1.0, side));
-    vec3 hot = mix(vec3(1.0, 0.66, 0.30), vec3(0.74, 0.90, 1.0), smoothstep(-0.5, 0.9, side));
-    vec3 ring = hot * exp(-r1 * r1) * (2.9 + 2.8 * ca) + vec3(1.0, 0.95, 0.86) * exp(-r2 * r2) * (2.2 + 2.6 * cb);
-    float halo = exp(-abs(bEff - 2.67) * 5.5) * step(2.6, bEff) * 0.22;
-    col += trans * (ring + hot * halo) * beam * (1.0 + uFeed);
+    float beam = mix(0.16, 1.9, smoothstep(-1.0, 1.0, side));
+    vec3 hot = mix(vec3(1.0, 0.52, 0.18), vec3(1.0, 0.93, 0.82), smoothstep(-0.8, 0.5, side));
+    vec3 ring = hot * exp(-r1 * r1) * (0.9 + 4.2 * ca * ca) * min(1.0, 0.0165 / (px * 0.55)) + hot * exp(-r2 * r2) * (0.8 + 2.4 * cb * cb);
+    float halo = exp(-abs(bEff - 2.67) * 6.5) * step(2.6, bEff) * 0.16;
+    // the near side of the disc passes in front of it
+    col += trans * trans * (ring + hot * halo) * beam * (1.0 + uFeed);
   }
 
   if (!captured) col += trans * background(dir);

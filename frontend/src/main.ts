@@ -2,6 +2,7 @@ import './styles/index.css';
 import type { BlackHoleEngine } from './engine';
 import { Chapters } from './ui/chapters';
 import { initFilter } from './ui/filter';
+import { initGaze } from './ui/gaze';
 import { initNav } from './ui/nav';
 import { initReader } from './ui/reader';
 import { initReveal } from './ui/reveal';
@@ -10,6 +11,7 @@ import { initSound } from './ui/sound';
 const chapters = new Chapters();
 let engine: BlackHoleEngine | undefined;
 let reading = false;
+let gazing = false;
 
 initNav(chapters);
 initFilter();
@@ -19,6 +21,11 @@ initReader((open) => {
   reading = open;
   sound.hush(open);
   engine?.setPaused(open);
+});
+
+initGaze((on) => {
+  gazing = on;
+  engine?.setGaze(on);
 });
 
 /** The page is complete without this: three.js arrives after first paint. */
@@ -34,6 +41,7 @@ async function openSpace(): Promise<void> {
     });
     document.documentElement.dataset.tier = engine.profile.tier;
     engine.setPaused(reading);
+    engine.setGaze(gazing);
     initGestures(engine);
     await engine.start();
     canvas.classList.add('lit');
@@ -42,6 +50,7 @@ async function openSpace(): Promise<void> {
     // No WebGL2 or no HDR targets: the painted backdrop in base.css stays.
     console.warn('Không dựng được cảnh 3D, dùng nền tĩnh.', error);
     canvas.remove();
+    document.documentElement.classList.add('flat');
   }
 }
 
