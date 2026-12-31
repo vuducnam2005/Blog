@@ -1,0 +1,183 @@
+:root {
+  --void: #03050b;
+  --ink: #f1f5fc;
+  --ink-2: #c3cddd;
+  --ink-3: #a3afc4;
+  --doppler: #5ce1e6;
+  --amber: #ff9e2c;
+  --ember: #ff6a3d;
+  --violet: #b3a6ff;
+  --line: rgb(160 185 220 / 0.16);
+
+  --text: 'Be Vietnam Pro', system-ui, sans-serif;
+  --display: 'Space Grotesk Variable', 'Be Vietnam Pro', system-ui, sans-serif;
+  --code: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --gutter: clamp(16px, 5vw, 64px);
+  --wrap: 1200px;
+  --dock: 62px;
+  --safe: env(safe-area-inset-bottom, 0px);
+  --out: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Painted stand-in until the simulation is ready, and for browsers without it.
+     On <html>, so the canvas at z-index -1 sits above it. */
+  background:
+    radial-gradient(60vmax 9vmax at 50% 46%, rgb(255 158 44 / 0.2), transparent 70%) fixed,
+    radial-gradient(46vmax 46vmax at 50% 45%, rgb(255 120 40 / 0.1), transparent 70%) fixed,
+    var(--void);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  scrollbar-color: #33425c transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html.reading,
+html.reading body {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  color: var(--ink-2);
+  font: 400 1rem/1.7 var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-wrap: break-word;
+}
+
+main {
+  overflow-x: clip; /* the soft dark pools behind headings run past the edge */
+}
+
+#space {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh; /* ignores the address bar sliding in and out */
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
+  pointer-events: none;
+}
+#space.lit {
+  opacity: 1;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  color: var(--ink);
+  font-family: var(--display);
+  text-wrap: balance;
+}
+strong,
+b {
+  color: var(--ink);
+  font-weight: 600;
+}
+a {
+  color: inherit;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+a,
+button {
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 2px solid var(--doppler);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.icon {
+  flex: none;
+}
+.avatar {
+  display: block;
+  flex: none;
+  object-fit: cover;
+  object-position: 50% 12%;
+  background: #0b1322;
+}
+.avatar-sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.avatar-md {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+
+.skip {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--void);
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+
+.reveal {
+  transition: opacity 0.6s ease-out, transform 0.7s var(--out);
+}
+.js .reveal:not(.in) {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+  .js .reveal:not(.in) {
+    opacity: 1;
+    transform: none;
+  }
+}

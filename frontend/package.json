@@ -1,14 +1,24 @@
 {
-  "name": "ducnamdev-blogprofile",
-  "version": "1.0.0",
+  "name": "ducnamdev-portfolio",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^6.0.2",
+    "@fontsource-variable/space-grotesk": "^6.0.2",
+    "@fontsource/be-vietnam-pro": "^6.0.2",
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "vite": "^6.0.0"
+    "@types/node": "^24.19.5",
+    "@types/three": "^0.188.0",
+    "typescript": "5.9",
+    "vite": "^6.4.6"
   }
 }

@@ -1,68 +1,65 @@
-# Vũ Đức Nam — 3D Portfolio & Blog Profile ⛩️
+# Vũ Đức Nam: portfolio & blog kỹ thuật bên trong một hố đen 3D
 
-> **Hồ sơ năng lực & Blog kỹ thuật 3D WebGL tương tác**  
-> **Chủ sở hữu:** Vũ Đức Nam (`ducnamdev`)  
-> **Chuyên môn:** .NET, Spring Boot, NodeJs, ReactJs, ThreeJs  
-> **Học vấn:** Sinh viên CNTT — Đại học Đại Nam (GPA: 3.52 / 4.0)
+> **Chủ sở hữu:** Vũ Đức Nam (`ducnamdev`)
+> **Chuyên môn:** .NET, Spring Boot, NodeJs, ReactJs, ThreeJs
+> **Học vấn:** Sinh viên CNTT, Đại học Đại Nam (GPA 3.52 / 4.0)
 
----
+**Bản đang chạy:** https://blog-tawny-six-59.vercel.app
 
-## 🌟 Giới Thiệu Dự Án
+Trang giới thiệu 6 dự án thực chiến và 5 bài viết kỹ thuật. Phía sau nội dung là một hố đen dựng theo thời gian thực: ánh sáng bị bẻ cong bằng ray-marching, đĩa bồi tụ có hiệu ứng Doppler, một ngôi sao đang bị xé và hàng nghìn hạt bị hút vào.
 
-Dự án Portfolio & Blog Profile cá nhân thế hệ mới, tích hợp không gian đồ họa 3D WebGL (Kage Temple, Torii Gate, Maple Leaves Shaders) kết hợp phong cách **Glassmorphism** siêu mượt mà.
+## Tương tác
 
-### 🚀 Tính Năng Nổi Bật:
-- **WebGL 3D Interactive Scene:** Không gian ngôi đền Kage chuyển động thời gian thực với Three.js, camera mượt mà theo từng scroll bước nhảy.
-- **Glassmorphism Siêu Trong Suốt:** Giao diện thẻ kính mờ khúc xạ ánh sáng cao cấp.
-- **Hồ Sơ Năng Lực Chi Tiết:**
-  - Thông tin học vấn Đại học Đại Nam, điểm GPA Top đầu 3.52.
-  - Bộ kỹ năng trọng tâm: **.NET, Spring Boot, NodeJs, ReactJs, ThreeJs**.
-  - **Dự án Trọng Điểm:** *Xây dựng hệ thống Web Business Intelligence tích hợp AI hỗ trợ phân tích và ra quyết định trong hoạt động bán lẻ*.
-  - 5 dự án thực chiến: Quản lý chi tiêu AI (Flutter), Xác thực chữ ký số RSA-2048, Voice chat E2EE DES-CBC, v.v.
-- **Trình Đọc Bài Viết Kỹ Thuật (Interactive Modal Reader):** Đọc trực tiếp 5 bài viết chuyên sâu về kiến trúc C# .NET, Mật mã học RSA, Caching Redis.
+| Thao tác | Kết quả |
+| --- | --- |
+| Lăn chuột / vuốt xuống | Camera lao vào gần hố đen; lăn lên thì lùi ra xa |
+| Di chuột hoặc chạm | Thả photon, chúng xoắn vào chân trời sự kiện |
+| Nhấp đúp / chạm đúp | Sóng hấp dẫn |
+| Nút **Âm thanh** | Bật tiếng vũ trụ, to dần theo cú lao; mặc định tắt vì trình duyệt chặn tự phát |
+| Mở một bài viết | Bảng đọc trượt lên, WebGL dừng hẳn; vuốt xuống để đóng |
 
----
+## Chạy trên máy
 
-## 📁 Cấu Trúc Dự Án
+Cần Node.js 20 trở lên.
 
-```
-Blog/
-├── frontend/             # Giao diện chính (Vite, Three.js, Glassmorphism, Assets)
-│   ├── public/           # Tài nguyên 3D models, textures, avatar
-│   ├── index.html        # Mã nguồn giao diện chính
-│   ├── package.json      # Dependencies & Scripts
-│   └── vite.config.js    # Cấu hình Vite Dev & Build
-├── backend/              # Thư mục cấu trúc Backend sẵn sàng mở rộng
-└── README.md
-```
-
----
-
-## 🛠️ Hướng Dẫn Cài Đặt & Chạy Cục Bộ
-
-### 1. Yêu cầu môi trường
-- Node.js >= 18
-- npm hoặc yarn
-
-### 2. Chạy Frontend
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Truy cập: `http://localhost:3000`
 
-### 3. Build Production
 ```bash
-npm run build
+npm run build     # kiểm tra kiểu rồi build ra frontend/dist
+npm run preview   # chạy thử bản build
 ```
-Thư mục sản phẩm `dist/` đã sẵn sàng để deploy lên Vercel, Netlify hoặc VPS.
 
----
+Thêm `?tier=eco`, `?tier=pro` hoặc `?tier=ultra` vào địa chỉ để ép mức đồ họa. Bình thường trang tự chọn theo thiết bị và tự hạ độ phân giải khi khung hình bị chậm.
 
-## 📬 Liên Hệ Hợp Tác
+## Cấu trúc
 
-- **Họ và tên:** Vũ Đức Nam
+```
+frontend/
+├── asset/avt.jpg        # Ảnh gốc, không đưa lên web
+├── public/media/        # Ảnh đại diện đã nén, favicon
+├── src/
+│   ├── data/            # Toàn bộ nội dung: hồ sơ, kỹ năng, dự án, bài viết. Sửa chữ ở đây
+│   ├── ui/              # Khung HTML và tương tác giao diện
+│   ├── styles/          # CSS
+│   ├── engine/          # Camera, hạt, hậu kỳ, chọn mức đồ họa
+│   │   └── shaders/     # GLSL
+│   └── audio/           # Âm thanh tổng hợp bằng Web Audio, không dùng file nhạc
+└── vite.config.ts       # Dựng sẵn HTML lúc build
+backend/                 # Dành cho phần mở rộng sau này
+```
+
+Muốn thêm bài viết hoặc dự án, chỉ cần thêm một mục vào `src/data/articles.ts` hoặc `src/data/projects.ts`.
+
+## Deploy
+
+Vercel tự build và đưa lên mỗi khi có commit mới trên nhánh `main` (thư mục gốc là `frontend/`).
+
+## Liên hệ
+
 - **Email:** vuducnam12345678@gmail.com
 - **Hotline / Zalo:** 0362 183 511
 - **GitHub:** [vuducnam2005](https://github.com/vuducnam2005)

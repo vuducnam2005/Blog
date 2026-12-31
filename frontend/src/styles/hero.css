@@ -1,0 +1,218 @@
+/* One phone screen: name on top, an open window onto the hole, card in thumb reach. */
+.hero {
+  display: grid;
+  grid-template-rows: auto minmax(40svh, 1fr) auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(14px, env(safe-area-inset-top)) var(--gutter) calc(var(--dock) + 24px + var(--safe));
+}
+.hero-top {
+  text-align: center;
+  text-shadow: 0 0 14px rgb(3 5 11 / 0.9);
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: clamp(0.75rem, 3.3vw, 0.86rem);
+  text-shadow: 0 0 12px var(--void), 0 0 5px var(--void), 0 0 2px var(--void);
+  line-height: 1.5;
+}
+.status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #46e6a0;
+  box-shadow: 0 0 0 3px rgb(70 230 160 / 0.2);
+}
+.hero h1 {
+  padding-top: 0.12em; /* room for the hook on Ứ inside the clipped gradient */
+  font-size: clamp(2.5rem, 13.2vw, 6rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  text-shadow: none;
+  color: transparent;
+  background: linear-gradient(176deg, #fff 22%, #dbe7f6 46%, #93a9c6 56%, #f7fbff 63%, #ffd9a3 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.role {
+  color: var(--ink);
+  font-size: clamp(0.92rem, 3.9vw, 1.2rem);
+  line-height: 1.5;
+}
+
+.hero-window {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 0 var(--gutter) 10px;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hint {
+  color: var(--ink-3);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: center;
+  text-shadow: 0 0 10px var(--void), 0 0 4px var(--void);
+}
+.on-mouse {
+  display: none;
+}
+
+.hero-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+.id {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  line-height: 1.4;
+}
+.avatar-id {
+  width: 66px;
+  height: 66px;
+  border-radius: 16px;
+}
+.id-school {
+  color: var(--ink);
+  font-weight: 600;
+}
+.id-sub {
+  color: var(--ink-3);
+  font-size: 0.82rem;
+}
+.id-gpa {
+  font-size: 0.92rem;
+}
+.id-gpa b {
+  color: var(--doppler);
+}
+.pills-core {
+  gap: 4px;
+}
+.pills-core li {
+  padding: 3px 7px;
+  font-size: 0.72rem;
+}
+.hero-card .btn {
+  flex: 1 1 0;
+  padding-inline: 10px;
+}
+
+/* Short phones (375x667): the window wins, the card gives up a line. */
+@media (max-height: 700px) and (max-width: 899px) {
+  .hero {
+    padding-bottom: calc(var(--dock) + 18px + var(--safe));
+  }
+  .hero h1 {
+    font-size: clamp(2.3rem, 11.8vw, 4rem);
+  }
+  .hero-card {
+    gap: 9px;
+    padding: 11px 12px;
+  }
+  .avatar-id {
+    width: 54px;
+    height: 54px;
+    border-radius: 13px;
+  }
+  .id-sub {
+    display: none;
+  }
+  .hero-card .btn {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .on-touch {
+    display: none;
+  }
+  .on-mouse {
+    display: inline;
+  }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template: 'top window' auto 'card window' auto / minmax(420px, 5fr) 7fr;
+    align-content: center;
+    gap: 34px 40px;
+    max-width: calc(var(--wrap) + var(--gutter) * 2);
+    margin-inline: auto;
+    padding-block: 110px 56px;
+  }
+  .hero-top {
+    grid-area: top;
+    align-self: end;
+    text-align: left;
+  }
+  .hero h1 {
+    width: max-content;
+    margin-block: 6px 8px;
+    font-size: clamp(3.6rem, 6.4vw, 5.7rem);
+  }
+  .hero-card {
+    grid-area: card;
+    align-self: start;
+    justify-self: start;
+    width: min(100%, 430px);
+    gap: 16px;
+    padding: 20px;
+  }
+  .avatar-id {
+    width: 84px;
+    height: 84px;
+    border-radius: 20px;
+  }
+  .pills-core {
+    gap: 6px;
+  }
+  .pills-core li {
+    padding: 4px 9px;
+    font-size: 0.8rem;
+  }
+  .hero-window {
+    grid-area: window;
+    min-height: min(72vh, 680px);
+    margin: 0;
+    padding: 0;
+  }
+  .hint {
+    font-size: 0.86rem;
+  }
+}
+
+/* A phone on its side: name and card share the left, the hole keeps the right. */
+@media (max-height: 520px) and (min-width: 600px) and (max-width: 899px) {
+  .hero {
+    grid-template: 'top window' auto 'card window' 1fr / minmax(280px, 1fr) 1fr;
+    gap: 10px 20px;
+  }
+  .hero-top {
+    grid-area: top;
+    text-align: left;
+  }
+  .hero h1 {
+    font-size: 2.6rem;
+  }
+  .hero-card {
+    grid-area: card;
+    align-self: start;
+  }
+  .hero-window {
+    grid-area: window;
+    margin: 0;
+  }
+}
